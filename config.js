@@ -1,6 +1,5 @@
-// 接入 Supabase：把下面两项填上即可启用（anon key 是公开密钥，可以进仓库）
-// 留空则退回本机模式（localStorage 注册）
+// Supabase 后端配置（publishable key 是公开密钥，可进仓库；真正的门是 RLS）
 window.NK3_SUPABASE = {
-  url: "",
-  anonKey: ""
+  url: "https://ggbjhtqakfdzjgigsrbn.supabase.co",
+  anonKey: "sb_publishable_FrJtk_VdyKiU_YgPla-ZuQ_PIjTNv00"
 };

@@ -40,7 +40,14 @@ create policy "insert own profile" on public.profiles
 
 create policy "update own profile" on public.profiles
   for update using (auth.uid() = id);
+
+-- 表权限（必须单独授权，否则 REST 会报 42501 permission denied）
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles to anon;
+grant select, insert, update on public.profiles to authenticated;
 ```
+
+> 新版项目给的是 `sb_publishable_...` 开头的 publishable key（不是 JWT），照样放在 `apikey` 头里用；`config.js` 已经按这个格式填好。
 
 ## 4. 填配置
 
