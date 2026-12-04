@@ -334,7 +334,7 @@ window.onerror=function(m,s,l,c,err){
 };
 var TIER_ORDER=['L1','L2','L3','L4','L5'];
 var TIER_LABEL={L1:'公开',L2:'内部',L3:'机密',L4:'基本机密',L5:'最终级机密'};
-var S={manifest:null,entries:[],publicEntries:[],unlocked:{L1:true},current:null,query:'',user:''};
+var S={manifest:null,entries:[],publicEntries:[],unlocked:{L1:true},current:null,query:'',user:'',uid:'',canEdit:false};
 var enc=new TextEncoder(),dec=new TextDecoder();
 var REDUCE=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -607,7 +607,7 @@ function renderHome(){
     o+='<tr><td>'+t.id+'</td><td>'+esc(t.label)+'</td><td>'+(t.count||0)+'</td><td>'+(S.unlocked[t.id]?'已解封':'密文封存')+'</td></tr>';
   });
   o+='</tbody></table>';
-  o+='<div class="note">命令 help · ls · open 编号 · find 词 · whoami · logout · flags　｜　键位 ↑↓ 选择 · ←→ 换栏 · Enter 打开 · / 检索 · Esc 跳过打印 · M 静音</div></div>';
+  o+='<div class="note">命令 help · ls · open 编号 · find 词 · whoami · logout · flags　｜　键位 ↑↓ 选择 · ←→ 换栏 · Enter 打开 · / 检索 · Esc 跳过打印 · M 静音<br>Ctrl+E 档案编辑器（需编辑权限）</div></div>';
   el('main').innerHTML=o;el('main').scrollTop=0;
   startTyper(el('main'));renderNav();
   document.title='NK-3 · 光科中央档案馆';
@@ -658,6 +658,7 @@ function doCommand(raw){
     log('USER '+(S.user||'未登记'));
     log('CLR  '+authMax()+' '+TIER_LABEL[authMax()]);
     log('OPEN '+TIER_ORDER.filter(function(t){return S.unlocked[t]}).join(' '));
+    log('EDIT '+(S.canEdit?'granted':'denied'));
     return;
   }
   if(c==='logout'){logout();return}
@@ -909,7 +910,7 @@ function acctLogin(){
         return tryKey(key).then(function(k){
           if(!k)throw new Error('密钥不符 · 无法核定授权等级');
           absorb(k.tier,k.data);
-          S.user=(p&&(p.display||p.username))||id;S.uid=id;
+          S.user=(p&&(p.display||p.username))||id;S.uid=id;S.canEdit=!!(p&&p.can_edit);
           loginMsg('身份通过 · '+k.tier+' '+TIER_LABEL[k.tier],true);sOk();
           setTimeout(enterApp,380);
         });
@@ -925,7 +926,7 @@ function acctLogin(){
     return tryKey(key).then(function(k){
       if(!k){el('l-ok').disabled=false;sErr();loginMsg('密钥不符 · 无法核定授权等级');return}
       var added=absorb(k.tier,k.data);
-      S.user=u.name||u.display||u.id;S.uid=u.id;
+      S.user=u.name||u.display||u.id;S.uid=u.id;S.canEdit=!!u.official;
       window.dispatchEvent(new CustomEvent('gk:unlock',{detail:{tier:k.tier,count:added}}));
       loginMsg('身份通过 · '+k.tier+' '+TIER_LABEL[k.tier],true);
       sOk();
@@ -965,7 +966,7 @@ function acctRegister(){
       var local=localUsers();local.push(rec);saveLocalUsers(local);
       USERS.list.push(rec);
       var added=absorb(k.tier,k.data);
-      S.user=rec.name;S.uid=rec.id;
+      S.user=rec.name;S.uid=rec.id;S.canEdit=false;
       loginMsg('身份已建立 · '+k.tier+' '+TIER_LABEL[k.tier],true);
       sOk();
       setTimeout(enterApp,420);
@@ -1088,7 +1089,7 @@ function doLogin(guest){
 }
 function logout(){
   S.entries=(S.publicEntries||[]).slice();
-  S.unlocked={L1:true};S.current=null;setUser('');
+  S.unlocked={L1:true};S.current=null;S.canEdit=false;setUser('');
   stopTyper();renderNav();showLogin();
   log('LOGOUT · 全部密文重新封存');
 }
@@ -1127,7 +1128,7 @@ function start(){
     setLoginMode(LOGIN_MODE==='reg'?'login':'reg');sKey();
     if(LOGIN_MODE==='reg')setTimeout(function(){el('l-name').focus()},60);
   };
-  el('l-guest').onclick=function(){S.user='访客';S.uid='';enterApp()};
+  el('l-guest').onclick=function(){S.user='访客';S.uid='';S.canEdit=false;enterApp()};
   el('l-user').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();el('l-pw').focus()}});
   el('l-pw').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();el('l-pass').focus()}});
   el('l-name').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();el('l-pw').focus()}});
@@ -1331,6 +1332,12 @@ function edSeal(){
   }).catch(function(err){edMsg('封装失败：'+err.message,true)});
 }
 function openEditor(){
+  if(!S.canEdit){
+    log('ACCESS DENIED · 编辑器仅限已授权账号（edit permission required）','err');
+    sErr();setTimeout(function(){el('stat').textContent='READY'},1200);
+    if(el('l-msg')&&!el('login').classList.contains('off'))loginMsg('该账号没有编辑权限');
+    return;
+  }
   edFillSelects();
   var d=edDraft();
   ED.list=JSON.parse(JSON.stringify(d||S.entries));

@@ -49,6 +49,22 @@ grant select, insert, update on public.profiles to authenticated;
 
 > 新版项目给的是 `sb_publishable_...` 开头的 publishable key（不是 JWT），照样放在 `apikey` 头里用；`config.js` 已经按这个格式填好。
 
+### 编辑权限（可选，建议开）
+
+档案编辑器只对 `can_edit = true` 的账号开放。在 SQL Editor 追加：
+
+```sql
+alter table public.profiles add column if not exists can_edit boolean not null default false;
+
+-- 关键：删掉「自己改自己」的策略，否则用户能给自己提权
+drop policy if exists "update own profile" on public.profiles;
+
+-- 授权给站长
+update public.profiles set can_edit = true where username = 'mulinov';
+```
+
+之后要授权别人，就在 Supabase **Table Editor → profiles** 里把那行的 `can_edit` 勾上（或再跑一条 update）。该列客户端只读不写，提权只能由后台完成。
+
 ## 4. 填配置
 
 编辑站点根目录的 `config.js`：
