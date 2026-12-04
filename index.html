@@ -143,13 +143,38 @@ td{color:var(--ink2)}
 .panel .row2 button::before{content:"[ "}.panel .row2 button::after{content:" ]"}
 .panel .msg{font-size:11px;color:var(--bad);min-height:1.3em}
 .panel .msg.ok{color:var(--l1)}
-#dev{position:absolute;right:0;top:0;bottom:0;width:min(460px,94vw);z-index:7;background:var(--bg2);border-left:1px solid var(--line2);transform:translateX(102%);transition:transform .16s;display:flex;flex-direction:column}
-#dev.on{transform:none}
-#dev .dh{padding:6px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:.12em;color:var(--dim)}
-#dev textarea{flex:1;background:var(--bg);border:0;border-bottom:1px solid var(--line);color:var(--ink2);font:inherit;font-size:10.5px;padding:8px;outline:none;resize:none}
-#dev .df{display:flex;gap:6px;padding:6px 8px;flex-wrap:wrap}
-#dev .df button,#dev .dh button{color:var(--ink2);font-size:10.5px}
-#dev .df button:hover,#dev .dh button:hover{color:#04140b;background:var(--ink2)}
+#editor{position:absolute;inset:0;z-index:8;background:var(--bg);display:none;flex-direction:column}
+#editor.on{display:flex}
+.ed-head{display:flex;align-items:center;gap:14px;padding:6px 14px;border-bottom:1px solid var(--line2);font-size:11px;letter-spacing:.1em;color:var(--dim);background:var(--bg2)}
+.ed-head b{color:var(--ink);font-weight:500;letter-spacing:.16em}
+.ed-head .ed-st{margin-left:auto;color:var(--faint);font-size:10.5px}
+.ed-head button{color:var(--ink2);font-size:10.5px}
+.ed-head button:hover{color:#04140b;background:var(--ink2)}
+.ed-body{flex:1;display:grid;grid-template-columns:250px 1fr;min-height:0}
+.ed-list{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--bg2)}
+.ed-list input{margin:6px 8px;background:none;border:0;border-bottom:1px solid var(--line2);color:var(--ink);font:inherit;font-size:11px;padding:3px 0;outline:none}
+.ed-list .ed-new{margin:0 8px 6px;text-align:left;color:var(--ink2);font-size:11px;border:1px dashed var(--line2);padding:3px 6px}
+.ed-list .ed-new:hover{background:var(--ink2);color:#04140b}
+.ed-items{overflow:auto;flex:1}
+.ed-item{display:block;width:100%;text-align:left;font-size:11px;padding:3px 8px;color:var(--ink2);line-height:1.5;border:0}
+.ed-item .t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-item .m{display:block;font-size:9.5px;color:var(--faint)}
+.ed-item.on{background:var(--ink2);color:#04140b}
+.ed-item.on .m{color:#0a2a18}
+.ed-form{overflow:auto;padding:10px 16px 30px;font-size:11.5px}
+.ed-form label{display:block;margin:0 0 8px;color:var(--dim);font-size:10.5px;letter-spacing:.06em}
+.ed-form input,.ed-form select,.ed-form textarea{display:block;width:100%;margin-top:3px;background:none;border:0;border-bottom:1px solid var(--line2);color:var(--ink);font:inherit;font-size:12px;padding:3px 2px;outline:none}
+.ed-form textarea{min-height:300px;border:1px solid var(--line);padding:8px;line-height:1.7;resize:vertical}
+.ed-form select option{background:#06100b;color:var(--ink)}
+.ed-row2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.ed-actions{display:flex;gap:10px;margin:10px 0}
+.ed-actions button,.ed-io button,.ed-io .filebtn{border:1px solid var(--line2);padding:3px 8px;color:var(--ink2);font-size:11px;cursor:pointer}
+.ed-actions button:hover,.ed-io button:hover,.ed-io .filebtn:hover{background:var(--ink2);color:#04140b}
+.ed-io{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:10px;margin-top:8px}
+.ed-io input{width:150px;margin:0}
+.ed-msg{min-height:1.4em;color:var(--l1);font-size:11px;margin-top:8px}
+.ed-msg.bad{color:var(--bad)}
+@media (max-width:860px){.ed-body{grid-template-columns:1fr}.ed-list{max-height:34vh}}
 .flags{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .flag{border:1px solid var(--line);padding:6px}
 .flag img{width:100%;display:block;border:1px solid var(--line)}
@@ -248,13 +273,47 @@ input.kf,textarea.kf{background:transparent!important;color:var(--ink)!important
     <div class="row2"><button id="m-cancel">ESC 取消</button><button id="m-ok">RETURN 解封</button></div>
   </div></div>
 
-  <div id="dev">
-    <div class="dh"><span>GKArchive · 编辑接口</span><button id="dev-close">CLOSE</button></div>
-    <textarea id="dev-body" spellcheck="false"></textarea>
-    <div class="df">
-      <button id="dev-load">LOAD</button><button id="dev-apply">APPLY</button><button id="dev-export">EXPORT</button><button id="dev-seal">SEAL</button><button id="dev-save">SAVE .gkarc</button>
+  <div id="editor">
+    <div class="ed-head">
+      <b>GKEDIT</b><span>档案编辑器</span>
+      <span class="ed-st" id="ed-status">0 条</span>
+      <button id="ed-close">ESC 关闭</button>
     </div>
-    <div style="padding:0 8px 8px"><input id="dev-pass" type="password" placeholder="封装密钥" style="width:100%;background:none;border:0;border-bottom:1px solid var(--line2);color:var(--ink2);font:inherit;font-size:11px;padding:3px 0;outline:none"></div>
+    <div class="ed-body">
+      <div class="ed-list">
+        <input id="ed-search" placeholder="/ 过滤编号或标题" autocomplete="off">
+        <button class="ed-new" id="ed-new">+ 新建条目</button>
+        <div class="ed-items" id="ed-items"></div>
+      </div>
+      <div class="ed-form">
+        <div class="ed-row2">
+          <label>编号 <input id="f-id" placeholder="GK-000-01"></label>
+          <label>密级 <select id="f-tier"></select></label>
+          <label>卷 <select id="f-section"></select></label>
+          <label>日期 <input id="f-issued" placeholder="847.11.25"></label>
+          <label>出处 <input id="f-source"></label>
+          <label>编制 <input id="f-compiler"></label>
+        </div>
+        <label>标题 <input id="f-title"></label>
+        <label>副标题 <input id="f-subtitle"></label>
+        <label>标签（逗号分隔） <input id="f-tags"></label>
+        <label>正文 · 支持 ## 标题 / - 列表 / | 表格 / &gt; 引用 <textarea id="f-body"></textarea></label>
+        <label>备注 <input id="f-note"></label>
+        <div class="ed-actions">
+          <button id="ed-save">保存到草稿</button>
+          <button id="ed-dup">复制一份</button>
+          <button id="ed-del">删除</button>
+          <button id="ed-discard">丢弃草稿</button>
+        </div>
+        <div class="ed-io">
+          <label class="filebtn">导入 JSON<input id="ed-file" type="file" accept=".json,application/json" hidden></label>
+          <button id="ed-export">导出 JSON</button>
+          <input id="ed-key" type="password" placeholder="封装密钥">
+          <button id="ed-seal">重新封装本密级</button>
+        </div>
+        <div class="ed-msg" id="ed-msg"></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -570,6 +629,7 @@ function doCommand(raw){
     log('logout           注销并重新封存');
     log('flags            国旗图鉴');
     log('ver / date       版本与日期');
+    log('edit             打开档案编辑器（Ctrl+E）');
     log('clear            清屏');
     return;
   }
@@ -602,6 +662,7 @@ function doCommand(raw){
   }
   if(c==='logout'){logout();return}
   if(c==='flags'){renderFlags();return}
+  if(c==='edit'){openEditor();return}
   if(c==='ver'){log('NK-3 / core 1.0 / GKARC v1 / 0847.11');return}
   if(c==='date'){log('明磐历 847 年 11 月 25 日');return}
   if(c==='clear'){el('log').innerHTML='';return}
@@ -1105,12 +1166,12 @@ function start(){
     if(e.key==='Escape'){
       if(TYPER.active)stopTyper();
       else if(el('modal').classList.contains('on'))closeModal();
-      else if(DEV.on){DEV.on=false;el('dev').classList.remove('on')}
+      else if(ED.open){closeEditor()}
     }
     if(e.key===' '&&TYPER.active&&document.activeElement&&/^(BODY|MAIN|DIV|HTML)$/.test(document.activeElement.tagName)){e.preventDefault();stopTyper()}
     if(e.key==='F2'&&!el('login').classList.contains('off')){e.preventDefault();doLogin(true)}
     if((e.key==='m'||e.key==='M')&&tag!=='INPUT'&&tag!=='TEXTAREA'){e.preventDefault();setSnd(!SND.on)}
-    if(e.ctrlKey&&e.key.toLowerCase()==='e'){e.preventDefault();toggleDev()}
+    if(e.ctrlKey&&e.key.toLowerCase()==='e'){e.preventDefault();toggleEditor()}
   });
   window.addEventListener('hashchange',function(){
     var id=(location.hash||'').replace('#','');
@@ -1120,17 +1181,167 @@ function start(){
   layoutScreen();
   window.addEventListener('resize',layoutScreen);
   window.addEventListener('orientationchange',function(){setTimeout(layoutScreen,120)});
-  setupDev();
+  setupEditor();
 }
 
-var DEV={on:false};
-function toggleDev(){
-  DEV.on=!DEV.on;el('dev').classList.toggle('on',DEV.on);
-  if(DEV.on){
-    var l=S.entries.filter(function(e){return e.tier===authMax()});
-    el('dev-body').value=JSON.stringify({format:'GKPLAIN',tier:authMax(),count:l.length,entries:l},null,1);
-  }
+/* ---------- 档案编辑器（GKEDIT） ---------- */
+var ED={open:false,list:[],cur:null,filter:'',delArm:0};
+
+function edDraft(){try{return JSON.parse(localStorage.getItem('nk3-draft')||'null')}catch(e){return null}}
+function edSaveDraft(){try{localStorage.setItem('nk3-draft',JSON.stringify(ED.list))}catch(e){}edStatus()}
+function edDropDraft(){try{localStorage.removeItem('nk3-draft')}catch(e){}ED.list=JSON.parse(JSON.stringify(S.entries));ED.cur=ED.list[0]?ED.list[0].id:null;edRender();edMsg('草稿已丢弃，回到线上版本')}
+function edMsg(t,bad){var m=el('ed-msg');if(!m)return;m.textContent=t;m.className='ed-msg'+(bad?' bad':'')}
+function edStatus(){
+  var bad=ED.list.filter(function(e){return entryErrors(e).length}).length;
+  var st=el('ed-status');if(st)st.textContent=ED.list.length+' 条'+(bad?' · '+bad+' 条待修':'')+(edDraft()?' · 草稿':' · 线上');
 }
+function edRender(){
+  var box=el('ed-items');if(!box)return;box.innerHTML='';
+  var q=ED.filter.toLowerCase();
+  ED.list.filter(function(e){return !q||((e.id||'')+' '+(e.title||'')).toLowerCase().indexOf(q)>=0})
+    .sort(function(a,b){return (a.id||'')<(b.id||'')?-1:1})
+    .forEach(function(e){
+      var b=document.createElement('button');
+      b.className='ed-item'+(ED.cur===e.id?' on':'');
+      b.innerHTML='<span class="t">'+esc(e.title||'(无题)')+'</span><span class="m">'+esc(e.id||'—')+' · '+esc(e.tier||'')+' · '+esc(e.section||'')+'</span>';
+      b.onclick=function(){edSelect(e.id)};
+      box.appendChild(b);
+    });
+  edStatus();
+}
+function edFillSelects(){
+  var t=el('f-tier'),s=el('f-section');
+  if(t&&!t.options.length){TIER_ORDER.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=k+' '+TIER_LABEL[k];t.appendChild(o)})}
+  if(s&&!s.options.length){S.manifest.sections.forEach(function(x){var o=document.createElement('option');o.value=x.id;o.textContent=x.index+' '+x.title;s.appendChild(o)})}
+}
+function edSelect(id){
+  var e=ED.list.filter(function(x){return x.id===id})[0];if(!e)return;
+  ED.cur=id;ED.delArm=0;
+  el('f-id').value=e.id||'';el('f-tier').value=e.tier||'L1';el('f-section').value=e.section||'';
+  el('f-issued').value=e.issued||'';el('f-source').value=e.source||'';el('f-compiler').value=e.compiler||'';
+  el('f-title').value=e.title||'';el('f-subtitle').value=e.subtitle||'';
+  el('f-tags').value=(e.tags||[]).join(', ');el('f-body').value=e.body||'';el('f-note').value=e.note||'';
+  edRender();
+}
+function edCurrent(){return ED.list.filter(function(x){return x.id===ED.cur})[0]||null}
+function edCollect(){
+  var e=edCurrent();if(!e)return null;
+  e.id=el('f-id').value.trim();e.tier=el('f-tier').value;e.section=el('f-section').value;
+  e.issued=el('f-issued').value.trim();e.source=el('f-source').value.trim();e.compiler=el('f-compiler').value.trim();
+  e.title=el('f-title').value.trim();e.subtitle=el('f-subtitle').value.trim();
+  e.tags=el('f-tags').value.split(',').map(function(x){return x.trim()}).filter(Boolean);
+  e.body=el('f-body').value;e.note=el('f-note').value.trim();
+  return e;
+}
+function edNextId(){
+  var n=1,used={};ED.list.forEach(function(e){used[e.id]=1});
+  var id='GK-900-'+('0'+n).slice(-2);
+  while(used[id]){n++;id='GK-900-'+('0'+n).slice(-2)}
+  return id;
+}
+function edNew(){
+  var id=edNextId();
+  ED.list.push({id:id,tier:'L1',section:(S.manifest.sections[0]||{}).id||'',title:'新条目',subtitle:'',source:'',compiler:'',issued:'847.11.25',tags:[],body:'## 小节\n\n正文',note:''});
+  ED.cur=id;edSelect(id);edMsg('已新建 '+id+'：填好后点「保存到草稿」');
+}
+function edDup(){
+  var e=edCurrent();if(!e)return;
+  edCollect();
+  var c=JSON.parse(JSON.stringify(e));c.id=edNextId();c.title=e.title+'（副本）';
+  ED.list.push(c);ED.cur=c.id;edSelect(c.id);edMsg('已复制为 '+c.id);
+}
+function edDel(){
+  var e=edCurrent();if(!e)return;
+  if(!ED.delArm){ED.delArm=1;edMsg('再点一次「删除」确认移除 '+e.id,true);setTimeout(function(){ED.delArm=0},4000);return}
+  ED.list=ED.list.filter(function(x){return x.id!==e.id});
+  ED.cur=ED.list[0]?ED.list[0].id:null;ED.delArm=0;
+  if(ED.cur)edSelect(ED.cur);else edRender();
+  edMsg('已删除 '+e.id+'（记得保存草稿）');
+}
+function edValidate(){
+  var errs=[];
+  var seen={};
+  ED.list.forEach(function(e){
+    var v=entryErrors(e);
+    if(seen[e.id])v.push('编号重复');
+    seen[e.id]=1;
+    if(v.length)errs.push((e.id||'(无编号)')+'：'+v.join('；'));
+  });
+  return errs;
+}
+function edStore(){
+  edCollect();
+  var errs=edValidate();
+  if(errs.length){edMsg('有 '+errs.length+' 处问题：'+errs.slice(0,3).join(' / '),true);return false}
+  edSaveDraft();edRender();edMsg('已保存到本机草稿（未发布）');return true;
+}
+function edImportFile(file){
+  var r=new FileReader();
+  r.onload=function(){
+    var obj;try{obj=JSON.parse(r.result)}catch(err){edMsg('JSON 解析失败：'+err.message,true);return}
+    var list=(obj&&obj.entries)||(Array.isArray(obj)?obj:null);
+    if(!list){edMsg('没有找到 entries 数组',true);return}
+    var add=0,upd=0;
+    list.forEach(function(e){
+      if(!e||!e.id)return;
+      var i=-1;for(var k=0;k<ED.list.length;k++)if(ED.list[k].id===e.id){i=k;break}
+      if(i>=0){ED.list[i]=e;upd++}else{ED.list.push(e);add++}
+    });
+    edRender();if(!ED.cur&&ED.list[0])edSelect(ED.list[0].id);
+    edMsg('导入完成：新增 '+add+' 条，覆盖 '+upd+' 条（记得保存草稿）');
+  };
+  r.readAsText(file,'utf-8');
+}
+function edExport(){
+  var errs=edValidate();
+  GKArchive.download('gk-entries-'+Date.now()+'.json',JSON.stringify({format:'GKPLAIN-SET',version:1,count:ED.list.length,entries:ED.list},null,1));
+  edMsg('已导出 '+ED.list.length+' 条'+(errs.length?'（注意：有 '+errs.length+' 处待修）':''),errs.length>0);
+}
+function edSeal(){
+  if(!(window.crypto&&crypto.subtle)){edMsg('WEBCRYPTO 不可用',true);return}
+  var e=edCurrent();if(!e){edMsg('先选一条，决定要封装的密级',true);return}
+  var tier=e.tier,pw=el('ed-key').value;
+  if(!pw){edMsg('需要封装密钥',true);return}
+  if(tier==='L1'){
+    var l1=ED.list.filter(function(x){return x.tier==='L1'});
+    GKArchive.download('tier-L1.json',JSON.stringify({format:'GKPLAIN',version:1,tier:'L1',label:'公开',count:l1.length,entries:l1},null,1));
+    edMsg('已生成 tier-L1.json（明文，'+l1.length+' 条）');
+    return;
+  }
+  var idx=TIER_ORDER.indexOf(tier);
+  var list=ED.list.filter(function(x){return x.tier!=='L1'&&TIER_ORDER.indexOf(x.tier)<=idx});
+  if(!list.length){edMsg('该密级没有条目',true);return}
+  edMsg('封装中 ···');
+  fetch('archive/'+tierOf(tier).file).then(function(r){return r.json()}).then(function(arc){
+    var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+    var aad=tier+'|1',plain={format:'GKPLAIN',version:1,tier:tier,count:list.length,entries:list};
+    return crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']).then(function(km){
+      return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:arc.kdf.iterations,hash:arc.kdf.hash},km,{name:'AES-GCM',length:256},false,['encrypt']);
+    }).then(function(key){
+      return crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:enc.encode(aad)},key,enc.encode(JSON.stringify(plain)));
+    }).then(function(buf){
+      var out={format:'GKARC',version:1,tier:tier,label:TIER_LABEL[tier],
+        header:{producedAt:'847.11.25',producer:'GKEDIT',count:list.length,plaintext:'application/json'},
+        kdf:{name:'PBKDF2',hash:'SHA-256',iterations:arc.kdf.iterations,salt:b64e(salt)},
+        cipher:{name:'AES-256-GCM',iv:b64e(iv),aad:aad},
+        payload:b64e(new Uint8Array(buf))};
+      GKArchive.download('tier-'+tier+'.gkarc',JSON.stringify(out,null,1));
+      edMsg('已生成 tier-'+tier+'.gkarc（含 L2—'+tier+' 共 '+list.length+' 条），替换 archive/ 下同名文件');
+    });
+  }).catch(function(err){edMsg('封装失败：'+err.message,true)});
+}
+function openEditor(){
+  edFillSelects();
+  var d=edDraft();
+  ED.list=JSON.parse(JSON.stringify(d||S.entries));
+  ED.cur=ED.list[0]?ED.list[0].id:null;
+  ED.open=true;el('editor').classList.add('on');
+  if(ED.cur)edSelect(ED.cur);else edRender();
+  edMsg(d?'已载入本机草稿（'+ED.list.length+' 条）':'当前线上档案（'+ED.list.length+' 条）');
+  log('EDITOR 打开：'+ED.list.length+' 条','ok');
+}
+function closeEditor(){ED.open=false;el('editor').classList.remove('on')}
+function toggleEditor(){ED.open?closeEditor():openEditor()}
 function entryErrors(e){
   var errs=[];
   if(!e||typeof e!=='object')return['ENTRY MUST BE OBJECT'];
@@ -1188,7 +1399,28 @@ window.GKArchive={
   on:function(evt,fn){window.addEventListener(evt,fn)},
   emit:function(evt,d){window.dispatchEvent(new CustomEvent(evt,{detail:d}))}
 };
-function setupDev(){
+function setupEditor(){
+  el('ed-close').onclick=closeEditor;
+  el('ed-search').oninput=function(){ED.filter=this.value;edRender()};
+  el('ed-new').onclick=edNew;
+  el('ed-dup').onclick=edDup;
+  el('ed-del').onclick=edDel;
+  el('ed-save').onclick=edStore;
+  el('ed-discard').onclick=edDropDraft;
+  el('ed-export').onclick=edExport;
+  el('ed-seal').onclick=edSeal;
+  el('ed-file').onchange=function(){if(this.files&&this.files[0])edImportFile(this.files[0]);this.value=''};
+  ['f-id','f-tier','f-section','f-issued','f-source','f-compiler','f-title','f-subtitle','f-tags','f-body','f-note'].forEach(function(id){
+    var n=el(id);if(!n)return;
+    var h=function(){
+      var e=edCurrent();if(!e)return;
+      edCollect();ED.cur=el('f-id').value.trim()||ED.cur;
+      edStatus();edRender();
+    };
+    n.addEventListener('input',h);n.addEventListener('change',h);
+  });
+}
+function setupDevLegacy(){
   el('dev-close').onclick=function(){DEV.on=false;el('dev').classList.remove('on')};
   el('dev-load').onclick=function(){var l=S.entries.filter(function(e){return e.tier===authMax()});el('dev-body').value=JSON.stringify({format:'GKPLAIN',tier:authMax(),count:l.length,entries:l},null,1)};
   el('dev-apply').onclick=function(){
