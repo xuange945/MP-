@@ -267,6 +267,7 @@ input.kf,textarea.kf{background:transparent!important;color:var(--ink)!important
 </div>
 </div>
 
+<script src="config.js"></script>
 <script>
 window.onerror=function(m,s,l,c,err){
   try{var d=document.createElement('div');d.className='err';d.textContent='JS ERROR: '+m+' @'+l;el('log').appendChild(d)}catch(e){}
@@ -840,6 +841,21 @@ function loginMsg(t,ok){var m=el('l-msg');m.textContent=t;m.className='lmsg'+(ok
 function acctLogin(){
   var id=el('l-user').value.trim(),pw=el('l-pw').value,key=el('l-pass').value;
   if(!id||!pw||!key){loginMsg('需要用户名、密码与密钥');return}
+  if(SB.on()){
+    el('l-ok').disabled=true;loginMsg('VERIFYING ···',true);
+    SB.signIn(id,pw).then(function(s){
+      return SB.profile(id,s.token).then(function(p){
+        return tryKey(key).then(function(k){
+          if(!k)throw new Error('密钥不符 · 无法核定授权等级');
+          absorb(k.tier,k.data);
+          S.user=(p&&(p.display||p.username))||id;S.uid=id;
+          loginMsg('身份通过 · '+k.tier+' '+TIER_LABEL[k.tier],true);sOk();
+          setTimeout(enterApp,380);
+        });
+      });
+    }).catch(function(err){el('l-ok').disabled=false;sErr();loginMsg((err&&err.message)||'校验失败')});
+    return;
+  }
   var u=findUser(id);
   if(!u){loginMsg('无此身份：'+id+'（可点「注册」建立）');return}
   el('l-ok').disabled=true;loginMsg('VERIFYING ···',true);
@@ -866,6 +882,19 @@ function acctRegister(){
   if(pw.length<8){loginMsg('密码至少 8 位');return}
   if(pw!==pw2){loginMsg('两次密码不一致');return}
   if(!key){loginMsg('注册需要一组有效密钥');return}
+  if(SB.on()){
+    el('l-ok').disabled=true;loginMsg('ISSUING ···',true);
+    tryKey(key).then(function(k){
+      if(!k)throw new Error('密钥不符 · 无法核定授权等级');
+      return SB.signUp(id,pw,disp||id,k.tier).then(function(){return k});
+    }).then(function(k){
+      absorb(k.tier,k.data);
+      S.user=disp||id;S.uid=id;
+      loginMsg('身份已建立 · '+k.tier+' '+TIER_LABEL[k.tier],true);sOk();
+      setTimeout(enterApp,420);
+    }).catch(function(err){el('l-ok').disabled=false;sErr();loginMsg((err&&err.message)||'注册失败')});
+    return;
+  }
   el('l-ok').disabled=true;loginMsg('ISSUING ···',true);
   tryKey(key).then(function(k){
     if(!k){el('l-ok').disabled=false;sErr();loginMsg('密钥不符 · 无法核定授权等级');return}
@@ -883,6 +912,60 @@ function acctRegister(){
     }).catch(function(err){el('l-ok').disabled=false;sErr();loginMsg((err&&err.message)||'创建失败')});
   });
 }
+
+/* ---------- Supabase（可选后端；config.js 留空则走本机模式） ---------- */
+var SB={
+  cfg:function(){return window.NK3_SUPABASE||{}},
+  on:function(){var c=this.cfg();return !!(c.url&&c.anonKey)},
+  base:function(){return (this.cfg().url||'').replace(/\/$/,'')},
+  email:function(id){return String(id).toLowerCase()+'@nk3.local'},
+  hdr:function(tok){var h={'Content-Type':'application/json',apikey:this.cfg().anonKey};if(tok)h.Authorization='Bearer '+tok;return h},
+  req:function(path,opt){
+    return fetch(this.base()+path,opt).then(function(r){
+      return r.text().then(function(t){
+        var j=null;try{j=JSON.parse(t)}catch(e){}
+        return {ok:r.ok,status:r.status,body:j,text:t};
+      });
+    });
+  },
+  usernameTaken:function(id){
+    return this.req('/rest/v1/profiles?select=username&username=ilike.'+encodeURIComponent(id)).then(function(r){
+      return !!(r.ok&&Array.isArray(r.body)&&r.body.length);
+    });
+  },
+  signUp:function(id,pw,display,tier){
+    var self=this;
+    return this.usernameTaken(id).then(function(taken){
+      if(taken)throw new Error('该用户名已被占用');
+      return self.req('/auth/v1/signup',{method:'POST',headers:self.hdr(),body:JSON.stringify({email:self.email(id),password:pw})});
+    }).then(function(r){
+      if(!r.ok){
+        var m=(r.body&&(r.body.msg||r.body.error_description||r.body.message))||'注册失败';
+        throw new Error(m);
+      }
+      var tok=r.body&&r.body.access_token,uid=r.body&&r.body.user&&r.body.user.id;
+      if(!tok)throw new Error('注册已提交但未返回会话：请在 Supabase 里关闭「Confirm email」');
+      return self.req('/rest/v1/profiles',{method:'POST',headers:self.hdr(tok),body:JSON.stringify({id:uid,username:id,display:display||id,tier_max:tier})}).then(function(pr){
+        if(pr.status===409)throw new Error('该用户名已被占用');
+        if(!pr.ok)throw new Error('建档失败：'+((pr.body&&pr.body.message)||pr.status));
+        return {token:tok,user:r.body.user};
+      });
+    });
+  },
+  signIn:function(id,pw){
+    var self=this;
+    return this.req('/auth/v1/token?grant_type=password',{method:'POST',headers:this.hdr(),body:JSON.stringify({email:this.email(id),password:pw})}).then(function(r){
+      if(!r.ok)throw new Error('身份或密码不符');
+      return {token:r.body.access_token,user:r.body.user};
+    });
+  },
+  profile:function(id,tok){
+    return this.req('/rest/v1/profiles?select=*&username=ilike.'+encodeURIComponent(id),{headers:this.hdr(tok)}).then(function(r){
+      return (r.ok&&Array.isArray(r.body)&&r.body[0])||null;
+    });
+  }
+};
+
 function submitLogin(){
   if(LOGIN_MODE==='reg')acctRegister();else acctLogin();
 }
