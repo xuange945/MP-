@@ -124,6 +124,8 @@ td{color:var(--ink2)}
 .keys button::before{content:"[ ";color:var(--faint)}
 .keys button::after{content:" ]";color:var(--faint)}
 .keys button:hover::before,.keys button:hover::after{color:#04140b}
+.regonly{display:none}
+#login.reg .regonly{display:flex}
 .lmsg{min-height:1.4em;font-size:11px;color:var(--bad);margin-top:6px;letter-spacing:.06em}
 .lmsg.ok{color:var(--l1)}
 .hint{font-size:10.5px;color:var(--dim);border-top:1px dashed var(--line);margin-top:18px;padding-top:8px;line-height:1.9}
@@ -224,12 +226,15 @@ input.kf,textarea.kf{background:transparent!important;color:var(--ink)!important
     <div class="term">
       <div id="l-type"></div>
       <div class="bar hr"></div>
-      <div class="h">访问登记　ACCESS REGISTRATION</div>
-      <div class="fld"><span class="k">OPERATOR ID</span><input id="l-user" autocomplete="off" spellcheck="false" placeholder="可留空 · 记为未登记"></div>
-      <div class="fld"><span class="k">ACCESS KEY</span><input id="l-pass" type="password" autocomplete="off" placeholder="输入后按 Enter"></div>
+      <div class="h" id="l-head">访问登记　ACCESS REGISTRATION</div>
+      <div class="fld"><span class="k">USERNAME</span><input id="l-user" autocomplete="off" spellcheck="false" placeholder="登记用户名"></div>
+      <div class="fld"><span class="k">PASSWORD</span><input id="l-pw" type="password" autocomplete="off" placeholder="身份口令"></div>
+      <div class="fld"><span class="k">ACCESS KEY</span><input id="l-pass" type="password" autocomplete="off" placeholder="密钥 · 决定授权等级"></div>
+      <div class="fld regonly"><span class="k">DISPLAY NAME</span><input id="l-name" autocomplete="off" spellcheck="false" placeholder="显示名 · 可留空"></div>
+      <div class="fld regonly"><span class="k">CONFIRM</span><input id="l-pw2" type="password" autocomplete="off" placeholder="再输一次口令"></div>
       <div class="lmsg" id="l-msg"></div>
-      <div class="keys"><button id="l-ok">RETURN · 确认</button><button id="l-guest">F2 · 访客进入</button></div>
-      <div class="hint">密钥即授权等级 · L2 内部 · L3 机密 · L4 基本机密 · L5 最终级机密<br>未持密钥者仅可调阅 L1 公开档案 · 连续三次不符将锁定终端 12 秒<br>会话结束或执行 <code>logout</code> 后，密文自动重新封存</div>
+      <div class="keys"><button id="l-ok">RETURN · 登录</button><button id="l-reg">REGISTER · 注册</button><button id="l-guest">F2 · 访客</button></div>
+      <div class="hint" id="l-hint">用户名＋密码确认身份，密钥确认授权等级：L2 内部 · L3 机密 · L4 基本机密 · L5 最终级机密。<br>首次使用请点「注册」；注册需要一组有效密钥来核定等级。<br>身份记录存于本机与公开名册，属于档案登记，不是安全认证——同名在别处仍可被重复注册。</div>
     </div>
   </div>
 
@@ -783,6 +788,105 @@ function boot(){
 }
 
 var LOGIN={tries:0,until:0,pending:''};
+/* ---------- 身份：用户名 + 密码 + 密钥 ---------- */
+var USERS={list:[],ready:false};
+var LOGIN_MODE='login';
+function b64u8(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)}
+function hashPw(pw,saltB64,iters){
+  if(!(window.crypto&&crypto.subtle))return Promise.reject(new Error('WEBCRYPTO UNAVAILABLE'));
+  return crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']).then(function(km){
+    return crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(saltB64),iterations:iters||250000,hash:'SHA-256'},km,256);
+  }).then(function(bits){return b64u8(new Uint8Array(bits))});
+}
+function localUsers(){
+  try{return JSON.parse(localStorage.getItem('nk3-users')||'[]')}catch(e){return []}
+}
+function saveLocalUsers(list){
+  try{localStorage.setItem('nk3-users',JSON.stringify(list))}catch(e){}
+}
+function loadUsers(){
+  var local=localUsers();
+  return fetch('archive/users.json').then(function(r){return r.ok?r.json():{users:[]}}).catch(function(){return {users:[]}}).then(function(reg){
+    USERS.list=(reg.users||[]).concat(local);USERS.ready=true;return USERS.list;
+  });
+}
+function findUser(id){
+  var k=(id||'').trim().toLowerCase();
+  for(var i=0;i<USERS.list.length;i++){if((USERS.list[i].id||'').toLowerCase()===k)return USERS.list[i]}
+  return null;
+}
+function tryKey(key){
+  var order=TIER_ORDER.slice(1).reverse(),i=0;
+  return new Promise(function(res){
+    (function next(){
+      if(i>=order.length)return res(null);
+      var t=order[i++];
+      decryptTier(t,key).then(function(data){res({tier:t,data:data})}).catch(function(){next()});
+    })();
+  });
+}
+function setLoginMode(m){
+  LOGIN_MODE=m;
+  el('login').classList.toggle('reg',m==='reg');
+  var b=el('l-ok');
+  if(b)b.textContent=(m==='reg')?'RETURN · 创建身份':'RETURN · 登录';
+  var r=el('l-reg');
+  if(r)r.textContent=(m==='reg')?'BACK · 返回登录':'REGISTER · 注册';
+  var h=el('l-head');
+  if(h)h.textContent=(m==='reg')?'身份登记　NEW IDENTITY':'访问登记　ACCESS REGISTRATION';
+  el('l-msg').textContent='';el('l-msg').className='lmsg';
+}
+function loginMsg(t,ok){var m=el('l-msg');m.textContent=t;m.className='lmsg'+(ok?' ok':'')}
+function acctLogin(){
+  var id=el('l-user').value.trim(),pw=el('l-pw').value,key=el('l-pass').value;
+  if(!id||!pw||!key){loginMsg('需要用户名、密码与密钥');return}
+  var u=findUser(id);
+  if(!u){loginMsg('无此身份：'+id+'（可点「注册」建立）');return}
+  el('l-ok').disabled=true;loginMsg('VERIFYING ···',true);
+  hashPw(pw,u.salt,u.iters||250000).then(function(h){
+    if(h!==u.hash){el('l-ok').disabled=false;sErr();loginMsg('密码不符');return}
+    return tryKey(key).then(function(k){
+      if(!k){el('l-ok').disabled=false;sErr();loginMsg('密钥不符 · 无法核定授权等级');return}
+      var added=absorb(k.tier,k.data);
+      S.user=u.name||u.display||u.id;S.uid=u.id;
+      window.dispatchEvent(new CustomEvent('gk:unlock',{detail:{tier:k.tier,count:added}}));
+      loginMsg('身份通过 · '+k.tier+' '+TIER_LABEL[k.tier],true);
+      sOk();
+      setTimeout(enterApp,380);
+    });
+  }).catch(function(err){
+    el('l-ok').disabled=false;sErr();
+    loginMsg((err&&err.message)||'校验失败');
+  });
+}
+function acctRegister(){
+  var id=el('l-user').value.trim(),disp=el('l-name').value.trim(),pw=el('l-pw').value,pw2=el('l-pw2').value,key=el('l-pass').value;
+  if(!/^[A-Za-z0-9_-]{2,20}$/.test(id)){loginMsg('用户名 2—20 位，仅字母数字 _ -');return}
+  if(findUser(id)){loginMsg('该用户名已被占用');return}
+  if(pw.length<8){loginMsg('密码至少 8 位');return}
+  if(pw!==pw2){loginMsg('两次密码不一致');return}
+  if(!key){loginMsg('注册需要一组有效密钥');return}
+  el('l-ok').disabled=true;loginMsg('ISSUING ···',true);
+  tryKey(key).then(function(k){
+    if(!k){el('l-ok').disabled=false;sErr();loginMsg('密钥不符 · 无法核定授权等级');return}
+    var salt=crypto.getRandomValues(new Uint8Array(16)),saltB64=b64u8(salt);
+    hashPw(pw,saltB64,250000).then(function(h){
+      var rec={id:id.toLowerCase(),name:disp||id,display:disp||id,title:'登记用户',tierMax:k.tier,salt:saltB64,hash:h,iters:250000,created:'847.11.25'};
+      var local=localUsers();local.push(rec);saveLocalUsers(local);
+      USERS.list.push(rec);
+      var added=absorb(k.tier,k.data);
+      S.user=rec.name;S.uid=rec.id;
+      loginMsg('身份已建立 · '+k.tier+' '+TIER_LABEL[k.tier],true);
+      sOk();
+      setTimeout(enterApp,420);
+      window.dispatchEvent(new CustomEvent('gk:unlock',{detail:{tier:k.tier,count:added}}));
+    }).catch(function(err){el('l-ok').disabled=false;sErr();loginMsg((err&&err.message)||'创建失败')});
+  });
+}
+function submitLogin(){
+  if(LOGIN_MODE==='reg')acctRegister();else acctLogin();
+}
+
 function setUser(u){S.user=u||'';var h=el('h-user');if(h)h.textContent=S.user||'—'}
 function showLogin(){
   stopTyper();closeModal();
@@ -790,7 +894,8 @@ function showLogin(){
   LOGIN.pending=(location.hash||'').replace('#','');
   el('login').classList.remove('off');
   el('l-msg').textContent='';el('l-msg').className='lmsg';
-  el('l-user').value='';el('l-pass').value='';el('l-ok').disabled=false;
+  el('l-user').value='';el('l-pw').value='';el('l-pass').value='';el('l-name').value='';el('l-pw2').value='';
+  el('l-ok').disabled=false;setLoginMode('login');loadUsers();
   BOOTSKIP.on=false;
   var box=el('l-type');box.innerHTML='';
   typeLine(box,'NK-3  SECURE TERMINAL','l1',70).then(function(){
@@ -873,10 +978,17 @@ function start(){
   document.addEventListener('focusin',function(ev){
     if(ev.target&&ev.target.closest&&ev.target.closest('.cmd')){FOCUS.pane=2;FOCUS.idx=0;}
   });
-  el('l-ok').onclick=function(){doLogin(false)};
-  el('l-guest').onclick=function(){doLogin(true)};
-  el('l-user').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();el('l-pass').focus()}});
-  el('l-pass').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doLogin(false)}});
+  el('l-ok').onclick=function(){submitLogin()};
+  el('l-reg').onclick=function(){
+    setLoginMode(LOGIN_MODE==='reg'?'login':'reg');sKey();
+    if(LOGIN_MODE==='reg')setTimeout(function(){el('l-name').focus()},60);
+  };
+  el('l-guest').onclick=function(){S.user='访客';S.uid='';enterApp()};
+  el('l-user').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();el('l-pw').focus()}});
+  el('l-pw').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();el('l-pass').focus()}});
+  el('l-name').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();el('l-pw').focus()}});
+  el('l-pw2').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();el('l-pass').focus()}});
+  el('l-pass').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submitLogin()}});
   el('m-cancel').onclick=closeModal;
   el('m-ok').onclick=function(){
     var tier=el('modal').dataset.tier,after=el('modal').dataset.after,pw=el('m-pass').value;

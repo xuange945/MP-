@@ -1,0 +1,22 @@
+{
+ "format": "GKUSERS",
+ "version": 1,
+ "kdf": {
+  "name": "PBKDF2",
+  "hash": "SHA-256",
+  "iterations": 250000
+ },
+ "users": [
+  {
+   "id": "mulinov",
+   "name": "木林科夫",
+   "display": "木林科夫 · 科尔林科夫斯基",
+   "title": "前光科主西 / 收容所主管",
+   "tierMax": "L5",
+   "salt": "IrhsKDBOpBeYbZgTyDVv+A==",
+   "hash": "OpjiNKqlhYhxv7cLXgMLHDaBVF2ZrkHWaE8q2o+wHvA=",
+   "created": "847.11.25",
+   "official": true
+  }
+ ]
+}
