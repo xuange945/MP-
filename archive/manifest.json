@@ -1,0 +1,262 @@
+{
+ "format": "GKSITE",
+ "version": 1,
+ "site": {
+  "name": "光科中央档案馆 · NK-3",
+  "code": "NK-3",
+  "operator": "光科中央档案馆 · 机要处",
+  "host": "光科服务器",
+  "date": "847.11.25",
+  "version": "1.0"
+ },
+ "kdf": {
+  "iterations": 250000,
+  "hash": "SHA-256",
+  "cipher": "AES-256-GCM"
+ },
+ "sections": [
+  {
+   "id": "meta",
+   "index": "00",
+   "title": "站点与体例"
+  },
+  {
+   "id": "era",
+   "index": "01",
+   "title": "纪元与历法"
+  },
+  {
+   "id": "history",
+   "index": "02",
+   "title": "编年史"
+  },
+  {
+   "id": "states",
+   "index": "03",
+   "title": "政体与万国"
+  },
+  {
+   "id": "geo",
+   "index": "04",
+   "title": "地理志"
+  },
+  {
+   "id": "miltech",
+   "index": "05",
+   "title": "军事与科技"
+  },
+  {
+   "id": "org",
+   "index": "06",
+   "title": "组织与外事"
+  },
+  {
+   "id": "econ",
+   "index": "07",
+   "title": "经济与民生"
+  },
+  {
+   "id": "contain",
+   "index": "08",
+   "title": "收容档案"
+  },
+  {
+   "id": "people",
+   "index": "09",
+   "title": "人物志"
+  },
+  {
+   "id": "lit",
+   "index": "10",
+   "title": "文献与逸闻"
+  }
+ ],
+ "tiers": [
+  {
+   "id": "L1",
+   "label": "公开",
+   "file": "tier-L1.json",
+   "encrypted": false,
+   "count": 37,
+   "note": "公报与公开出版物已载内容"
+  },
+  {
+   "id": "L2",
+   "label": "内部",
+   "file": "tier-L2.gkarc",
+   "encrypted": true,
+   "count": 12,
+   "bundle": 12,
+   "note": "机关通报、组织名录、编制与装备"
+  },
+  {
+   "id": "L3",
+   "label": "机密",
+   "file": "tier-L3.gkarc",
+   "encrypted": true,
+   "count": 9,
+   "bundle": 21,
+   "note": "科研数据、疫情与事故记录、战役复盘"
+  },
+  {
+   "id": "L4",
+   "label": "基本机密",
+   "file": "tier-L4.gkarc",
+   "encrypted": true,
+   "count": 3,
+   "bundle": 24,
+   "note": "特殊部队、特殊设施、收容作业细节"
+  },
+  {
+   "id": "L5",
+   "label": "最终级机密",
+   "file": "tier-L5.gkarc",
+   "encrypted": true,
+   "count": 8,
+   "bundle": 32,
+   "note": "国家存续事项、最高层决议与推演"
+  }
+ ],
+ "flags": [
+  {
+   "file": "乌书国国旗.png",
+   "name": "乌书国",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "亡灵天灾帝国国旗.png",
+   "name": "亡灵天灾帝国",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "光科国旗.png",
+   "name": "光科",
+   "code": "既有旗面"
+  },
+  {
+   "file": "共资帝国残党国旗.png",
+   "name": "共资帝国残党",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "博圣国旗.png",
+   "name": "博圣",
+   "code": "既有旗面"
+  },
+  {
+   "file": "吐利斯对策委员会国旗.png",
+   "name": "吐利斯对策委员会",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "地狱军科帝国国旗.png",
+   "name": "地狱军科帝国",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "塞穗斯临时委员会国旗.png",
+   "name": "塞穗斯临时委员会",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "天空群岛国旗.png",
+   "name": "天空群岛",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "奥瑞洛帝国国旗.png",
+   "name": "奥瑞洛帝国",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "帝光国旗.png",
+   "name": "帝光",
+   "code": "既有旗面"
+  },
+  {
+   "file": "掠夺军科帝国国旗.png",
+   "name": "掠夺军科帝国",
+   "code": "既有旗面"
+  },
+  {
+   "file": "掠夺田园帝国.png",
+   "name": "掠夺田园帝国",
+   "code": "既有旗面"
+  },
+  {
+   "file": "掠夺田园帝国国旗.png",
+   "name": "掠夺田园帝国",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "末神域国旗.png",
+   "name": "末神域",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "末路共和国国旗.png",
+   "name": "末路共和国",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "末路自治领国旗.png",
+   "name": "末路自治领",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "末领虚无之巅国旗.png",
+   "name": "末领虚无之巅",
+   "code": "既有旗面"
+  },
+  {
+   "file": "村民王国国旗.png",
+   "name": "村民王国",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "极端玩家组织国旗.png",
+   "name": "极端玩家组织",
+   "code": "既有旗面"
+  },
+  {
+   "file": "沣路联邦国旗.png",
+   "name": "沣路联邦",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "海洋贸易国旗.png",
+   "name": "海洋贸易",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "猩红神教国旗.png",
+   "name": "猩红神教",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "猪灵共和国国旗.png",
+   "name": "猪灵共和国",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "自由工业联众国国旗.png",
+   "name": "自由工业联众国",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "苏国国旗.png",
+   "name": "苏国",
+   "code": "既有旗面"
+  },
+  {
+   "file": "萨西瑞亚国旗.png",
+   "name": "萨西瑞亚",
+   "code": "新制矢量稿"
+  },
+  {
+   "file": "钻石剑王朝国旗.png",
+   "name": "钻石剑王朝",
+   "code": "新制矢量稿"
+  }
+ ]
+}

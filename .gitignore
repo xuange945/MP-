@@ -1,0 +1,6 @@
+src/
+tools/
+.preview/
+NK-3-deploy.zip
+node_modules/
+.DS_Store
