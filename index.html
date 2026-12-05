@@ -273,7 +273,7 @@ input.kf,textarea.kf{background:transparent!important;color:var(--ink)!important
       <div class="fld regonly"><span class="k">CONFIRM</span><input id="l-pw2" type="password" autocomplete="off" placeholder="再输一次口令"></div>
       <div class="lmsg" id="l-msg"></div>
       <div class="keys"><button id="l-ok">RETURN · 登录</button><button id="l-reg">REGISTER · 注册</button><button id="l-guest">F2 · 访客</button></div>
-      <div class="hint" id="l-hint">用户名＋密码确认身份，密钥确认授权等级：L2 内部 · L3 机密 · L4 基本机密 · L5 最终级机密。<br>首次使用请点「注册」；注册需要一组有效密钥来核定等级。<br>身份记录存于本机与公开名册，属于档案登记，不是安全认证——同名在别处仍可被重复注册。</div>
+      <div class="hint" id="l-hint">用户名＋密码确认身份，密钥确认授权等级：L2 内部 · L3 机密 · L4 基本机密 · L5 最终级机密。<br>密钥留空即以 <b>L1 公开</b> 身份进入，无需注册。<br>首次使用请点「注册」；注册需要一组有效密钥来核定等级。<br>身份记录存于本机与公开名册，属于档案登记，不是安全认证——同名在别处仍可被重复注册。</div>
     </div>
   </div>
 
@@ -1086,7 +1086,7 @@ function doLogin(guest){
   if(guest){S.user='访客';enterApp();return}
   var u=el('l-user').value.trim()||'未登记',pw=el('l-pass').value,now=Date.now();
   if(LOGIN.until>now){el('l-msg').className='lmsg';el('l-msg').textContent='LOCKED · '+Math.ceil((LOGIN.until-now)/1000)+' 秒后可重试';return}
-  if(!pw){el('l-msg').className='lmsg';el('l-msg').textContent='NO KEY · 请输入访问密钥，或按 F2 以访客进入';return}
+  if(!pw){S.user=u;enterApp();return}
   if(!(window.crypto&&crypto.subtle)){el('l-msg').className='lmsg';el('l-msg').textContent='WEBCRYPTO UNAVAILABLE · 需 http(s) 或 localhost';return}
   el('l-ok').disabled=true;el('l-msg').className='lmsg ok';el('l-msg').textContent='VERIFYING ···';
   var order=TIER_ORDER.slice(1).reverse(),idx=0;
