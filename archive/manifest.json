@@ -77,7 +77,7 @@
    "label": "公开",
    "file": "tier-L1.json",
    "encrypted": false,
-   "count": 37,
+   "count": 40,
    "note": "公报与公开出版物已载内容"
   },
   {
@@ -94,8 +94,8 @@
    "label": "机密",
    "file": "tier-L3.gkarc",
    "encrypted": true,
-   "count": 9,
-   "bundle": 21,
+   "count": 8,
+   "bundle": 20,
    "note": "科研数据、疫情与事故记录、战役复盘"
   },
   {
@@ -104,7 +104,7 @@
    "file": "tier-L4.gkarc",
    "encrypted": true,
    "count": 3,
-   "bundle": 24,
+   "bundle": 23,
    "note": "特殊部队、特殊设施、收容作业细节"
   },
   {
@@ -113,7 +113,7 @@
    "file": "tier-L5.gkarc",
    "encrypted": true,
    "count": 8,
-   "bundle": 32,
+   "bundle": 31,
    "note": "国家存续事项、最高层决议与推演"
   }
  ],
