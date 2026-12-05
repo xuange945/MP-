@@ -370,7 +370,7 @@ function md(src){
     if(t.indexOf('- ')==0){var u=[];while(i<L.length&&L[i].indexOf('- ')==0){u.push('<li>'+inline(L[i].slice(2))+'</li>');i++}o.push('<ul>'+u.join('')+'</ul>');continue}
     if(t.indexOf('|')==0){
       var rows=[];while(i<L.length&&L[i].indexOf('|')==0){rows.push(L[i]);i++}
-      var cells=rows.map(function(r){return r.split('|').slice(1,-1)}),head=cells[0]||[],body=cells.slice(1);
+      var cells=rows.map(function(r){return r.split('|').slice(1,-1)});cells=cells.filter(function(r){return !r.every(function(c){return /^:?-{2,}:?$/.test(c.trim())})});var head=cells[0]||[],body=cells.slice(1);
       var h='<table><thead><tr>'+head.map(function(c){return '<th>'+inline(c.trim())+'</th>'}).join('')+'</tr></thead><tbody>';
       var b=body.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+inline(c.trim())+'</td>'}).join('')+'</tr>'}).join('');
       o.push(h+b+'</tbody></table>');continue;
