@@ -175,6 +175,18 @@ td{color:var(--ink2)}
 .ed-msg{min-height:1.4em;color:var(--l1);font-size:11px;margin-top:8px}
 .ed-msg.bad{color:var(--bad)}
 @media (max-width:860px){.ed-body{grid-template-columns:1fr}.ed-list{max-height:34vh}}
+.chat-list{max-height:52vh;min-height:180px;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin:10px 0}
+.msg{display:flex;gap:10px;font-size:12px;line-height:1.65;padding:2px 0}
+.msg .tm{width:5ch;flex-shrink:0;color:var(--faint);font-size:10px;padding-top:2px}
+.msg .who{width:12ch;flex-shrink:0;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg .bd{flex:1;color:var(--ink);word-break:break-word;white-space:pre-wrap}
+.chat-form{display:flex;gap:10px;align-items:center}
+.chat-form input{flex:1;background:none;border:0;border-bottom:1px solid var(--line2);color:var(--ink);font:inherit;font-size:12.5px;padding:4px 0;outline:none;caret-color:var(--ink)}
+.chat-form input:disabled{border-bottom-style:dashed;color:var(--faint)}
+.chat-form button{border:1px solid var(--line2);padding:3px 12px;color:var(--ink2);font-size:11px}
+.chat-form button:hover:not(:disabled){background:var(--ink2);color:#04140b}
+.chat-form button:disabled{opacity:.45;cursor:not-allowed}
+.chat-hint{font-size:10.5px;color:var(--faint);margin-top:8px}
 .flags{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .flag{border:1px solid var(--line);padding:6px}
 .flag img{width:100%;display:block;border:1px solid var(--line)}
@@ -235,6 +247,7 @@ input.kf,textarea.kf{background:transparent!important;color:var(--ink)!important
       <aside>
         <div class="search"><input id="q" placeholder="/ 检索" autocomplete="off" spellcheck="false"></div>
         <button class="row" id="btn-flags"><span class="gut">#</span><span class="t">国旗图鉴</span></button>
+        <button class="row" id="btn-chat"><span class="gut">#</span><span class="t">电报室</span></button>
         <nav id="nav"></nav>
       </aside>
       <main id="main"><div class="empty">…</div></main>
@@ -334,7 +347,7 @@ window.onerror=function(m,s,l,c,err){
 };
 var TIER_ORDER=['L1','L2','L3','L4','L5'];
 var TIER_LABEL={L1:'公开',L2:'内部',L3:'机密',L4:'基本机密',L5:'最终级机密'};
-var S={manifest:null,entries:[],publicEntries:[],unlocked:{L1:true},current:null,query:'',user:'',uid:'',canEdit:false};
+var S={manifest:null,entries:[],publicEntries:[],unlocked:{L1:true},current:null,query:'',user:'',uid:'',canEdit:false,sbToken:null,sbUser:null};
 var enc=new TextEncoder(),dec=new TextDecoder();
 var REDUCE=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -499,6 +512,7 @@ function renderNav(){
 }
 
 function renderFlags(){
+  stopChat();
   var o='<div class="doc"><div class="crumb">// 11 · 图版 · FLAGS</div><h1>国旗图鉴</h1><div class="sub">二十四面新制旗与既有旗面 · 出处见各国条目</div><div class="flags">';
   S.manifest.flags.forEach(function(f){
     o+='<div class="flag"><img src="assets/flags/'+encodeURIComponent(f.file)+'" alt="'+esc(f.name)+'" loading="lazy"><b>'+esc(f.name)+'</b><span>'+esc(f.code||'')+'</span></div>';
@@ -508,6 +522,7 @@ function renderFlags(){
 }
 
 function openEntry(id){
+  stopChat();
   var e=byId(id);
   if(!e){log('NO RECORD '+id,'err');return}
   S.current=id;
@@ -585,6 +600,7 @@ function unlockTier(tier,pw,after){
 }
 
 function renderHome(){
+  stopChat();
   S.current=null;
   var o='<div class="doc">';
   o+='<div class="crumb">// 00 · SYSTEM</div>';
@@ -628,6 +644,7 @@ function doCommand(raw){
     log('whoami           当前使用者与授权');
     log('logout           注销并重新封存');
     log('flags            国旗图鉴');
+    log('chat             电报室（登录后可发言）');
     log('ver / date       版本与日期');
     log('edit             打开档案编辑器（Ctrl+E）');
     log('clear            清屏');
@@ -663,6 +680,7 @@ function doCommand(raw){
   }
   if(c==='logout'){logout();return}
   if(c==='flags'){renderFlags();return}
+  if(c==='chat'){renderChat();return}
   if(c==='edit'){openEditor();return}
   if(c==='ver'){log('NK-3 / core 1.0 / GKARC v1 / 0847.11');return}
   if(c==='date'){log('明磐历 847 年 11 月 25 日');return}
@@ -911,6 +929,7 @@ function acctLogin(){
           if(!k)throw new Error('密钥不符 · 无法核定授权等级');
           absorb(k.tier,k.data);
           S.user=(p&&(p.display||p.username))||id;S.uid=id;S.canEdit=!!(p&&p.can_edit);
+          S.sbToken=s.token;S.sbUser=s.user&&s.user.id;
           loginMsg('身份通过 · '+k.tier+' '+TIER_LABEL[k.tier],true);sOk();
           setTimeout(enterApp,380);
         });
@@ -1089,7 +1108,7 @@ function doLogin(guest){
 }
 function logout(){
   S.entries=(S.publicEntries||[]).slice();
-  S.unlocked={L1:true};S.current=null;S.canEdit=false;setUser('');
+  S.unlocked={L1:true};S.current=null;S.canEdit=false;S.sbToken=null;S.sbUser=null;setUser('');
   stopTyper();renderNav();showLogin();
   log('LOGOUT · 全部密文重新封存');
 }
@@ -1113,6 +1132,7 @@ function start(){
     if(e.key==='Enter'){var v=this.value;doCommand(v);if(v.trim())histPush(v);this.value='';sKey()}
   });
   el('btn-flags').onclick=function(){renderFlags()};
+  el('btn-chat').onclick=function(){renderChat()};
   el('navtoggle').onclick=function(){document.body.classList.toggle('nav-open');sKey()};
   el('h-snd').onclick=function(){setSnd(!SND.on)};
   el('h-snd').textContent=SND.on?'SND ON':'SND OFF';
@@ -1185,6 +1205,68 @@ function start(){
   setupEditor();
 }
 
+
+/* ---------- 电报室（聊天） ---------- */
+var CHAT={on:false,timer:null};
+function stopChat(){
+  CHAT.on=false;
+  if(CHAT.timer){clearInterval(CHAT.timer);CHAT.timer=null}
+}
+function renderChat(){
+  stopChat();CHAT.on=true;S.current=null;
+  var canPost=!!(S.sbToken&&S.sbUser);
+  var o='<div class="doc chat"><div class="crumb">// 12 · 通信 · 电报室</div>';
+  o+='<h1>电报室</h1>';
+  o+='<div class="sub">全馆公开频道 · '+(SB.on()?(canPost?('以 '+esc(S.user||S.uid)+' 的身份发言'):'访客只读，登录后可发言'):'后端未配置')+'</div>';
+  o+='<div class="chat-list" id="chat-list"><div class="empty" style="padding:16px 0">连接中 ···</div></div>';
+  o+='<div class="chat-form">';
+  o+='<input id="chat-in" maxlength="400" autocomplete="off" placeholder="'+(canPost?'输入电报，Enter 发送':'访客不能发言 · 请先登录已注册账号')+'"'+(canPost?'':' disabled')+'>';
+  o+='<button id="chat-send"'+(canPost?'':' disabled')+'>发送</button></div>';
+  o+='<div class="chat-hint">'+(SB.on()?'每 3 秒刷新 · 单条最多 400 字 · 记录公开留存':'Supabase 未配置，电报室不可用')+'</div>';
+  o+='</div>';
+  el('main').innerHTML=o;el('main').scrollTop=0;
+  renderNav();
+  loadChat();
+  if(SB.on())CHAT.timer=setInterval(function(){if(CHAT.on)loadChat()},3000);
+  var inp=el('chat-in');
+  if(inp&&canPost)inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendChat()}});
+  var b=el('chat-send');
+  if(b&&canPost)b.onclick=sendChat;
+  document.title='电报室 · NK-3';
+}
+function loadChat(){
+  if(!CHAT.on||!SB.on())return;
+  SB.req('/rest/v1/messages?select=username,body,created_at&order=created_at.desc&limit=40',{headers:{apikey:SB.cfg().anonKey}}).then(function(r){
+    var box=el('chat-list');if(!box)return;
+    if(!r.ok){
+      box.innerHTML='<div class="empty" style="padding:16px 0">CHANNEL OFFLINE · '+esc((r.body&&r.body.message)||('HTTP '+r.status))+'<br><span style="font-size:10px">若提示 relation 不存在，请先在 Supabase 建 messages 表</span></div>';
+      return;
+    }
+    var list=(r.body||[]).slice().reverse();
+    if(!list.length){box.innerHTML='<div class="empty" style="padding:16px 0">暂无电报 · 说第一句</div>';return}
+    box.innerHTML=list.map(function(m){
+      var t=String(m.created_at||'').slice(11,16);
+      return '<div class="msg"><span class="tm">'+esc(t)+'</span><span class="who">'+esc(m.username||'?')+'</span><span class="bd">'+esc(m.body||'')+'</span></div>';
+    }).join('');
+    box.scrollTop=box.scrollHeight;
+  }).catch(function(err){
+    var box=el('chat-list');if(box)box.innerHTML='<div class="empty" style="padding:16px 0">CHANNEL ERROR · '+esc(err.message||'network')+'</div>';
+  });
+}
+function sendChat(){
+  var inp=el('chat-in');if(!inp)return;
+  var text=inp.value.trim();if(!text)return;
+  if(!(S.sbToken&&S.sbUser)){log('ACCESS DENIED · 访客不能发言','err');sErr();return}
+  inp.value='';inp.disabled=true;
+  SB.req('/rest/v1/messages',{method:'POST',headers:Object.assign({},SB.hdr(S.sbToken),{'Prefer':'return=minimal'}),body:JSON.stringify({user_id:S.sbUser,username:S.user||S.uid,body:text.slice(0,400)})}).then(function(r){
+    inp.disabled=false;
+    if(!r.ok){
+      log('SEND FAIL · '+((r.body&&r.body.message)||r.status),'err');
+      sErr();inp.value=text;return;
+    }
+    sKey();loadChat();inp.focus();
+  }).catch(function(err){inp.disabled=false;log('SEND FAIL · '+(err.message||'network'),'err');sErr()});
+}
 /* ---------- 档案编辑器（GKEDIT） ---------- */
 var ED={open:false,list:[],cur:null,filter:'',delArm:0};
 

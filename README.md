@@ -61,6 +61,14 @@ node tools/preview.mjs . 8787
 
 按 **Ctrl+E**（或命令 `edit`）打开 GKEDIT：左侧条目列表、右侧表单，可改字段、新建/复制/删除、导入导出 JSON、用密钥就地重新封装 `tier-LX.gkarc`，草稿存在本机 `localStorage`。完整流程见 `EDITOR.md`。
 
+## 电报室（聊天）
+
+侧栏「电报室」或命令 `chat`。公开频道，每 3 秒刷新一次最近 40 条，单条上限 400 字。
+
+- **访客只读**：未登录时输入框禁用，提示「访客不能发言」；就算改前端也没用——数据库策略只允许 `auth.uid() = user_id` 的 insert，anon 角色没有 insert 权限。
+- **登录用户**可发言，显示名取自 profile；消息存 `public.messages`（user_id / username / body / created_at）。
+- 需要先在 Supabase 建表，SQL 见 `SUPABASE-SETUP.md` 的「电报室（聊天）表」。
+
 ## 身份与授权（用户名 + 密码 + 密钥）
 
 登录需要三样东西：

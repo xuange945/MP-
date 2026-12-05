@@ -49,6 +49,31 @@ grant select, insert, update on public.profiles to authenticated;
 
 > 新版项目给的是 `sb_publishable_...` 开头的 publishable key（不是 JWT），照样放在 `apikey` 头里用；`config.js` 已经按这个格式填好。
 
+### 电报室（聊天）表
+
+```sql
+create table if not exists public.messages (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  username text not null,
+  body text not null check (char_length(body) between 1 and 400),
+  created_at timestamptz not null default now()
+);
+
+alter table public.messages enable row level security;
+
+create policy "messages readable" on public.messages
+  for select using (true);
+
+create policy "insert own message" on public.messages
+  for insert with check (auth.uid() = user_id);
+
+grant select on public.messages to anon;
+grant select, insert on public.messages to authenticated;
+```
+
+策略写死 `auth.uid() = user_id`：**访客（anon）没有 insert 权限，客户端也拿不到可用 token，所以发不出消息**；读是全公开的。
+
 ### 编辑权限（可选，建议开）
 
 档案编辑器只对 `can_edit = true` 的账号开放。在 SQL Editor 追加：
