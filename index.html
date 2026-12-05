@@ -923,7 +923,8 @@ function setLoginMode(m){
 function loginMsg(t,ok){var m=el('l-msg');m.textContent=t;m.className='lmsg'+(ok?' ok':'')}
 function acctLogin(){
   var id=el('l-user').value.trim(),pw=el('l-pw').value,key=el('l-pass').value;
-  if(!id||!pw||!key){loginMsg('需要用户名、密码与密钥');return}
+  if(!key){S.user=id||'访客';S.uid='';S.canEdit=false;loginMsg('以 L1 公开身份进入',true);enterApp();return}
+  if(!id||!pw){loginMsg('需要用户名与密码（或留空密钥直接浏览公开档案）');return}
   if(SB.on()){
     el('l-ok').disabled=true;loginMsg('VERIFYING ···',true);
     SB.signIn(id,pw).then(function(s){
