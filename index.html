@@ -164,7 +164,8 @@ td{color:var(--ink2)}
 .ed-form{overflow:auto;padding:10px 16px 30px;font-size:11.5px}
 .ed-form label{display:block;margin:0 0 8px;color:var(--dim);font-size:10.5px;letter-spacing:.06em}
 .ed-form input,.ed-form select,.ed-form textarea{display:block;width:100%;margin-top:3px;background:none;border:0;border-bottom:1px solid var(--line2);color:var(--ink);font:inherit;font-size:12px;padding:3px 2px;outline:none}
-.ed-form textarea{min-height:300px;border:1px solid var(--line);padding:8px;line-height:1.7;resize:vertical}
+.ed-form textarea{min-height:180px;border:1px solid var(--line);padding:8px;line-height:1.7;resize:vertical}
+.ed-foot{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line2);padding:6px 0 10px;margin-top:10px}
 .ed-form select option{background:#06100b;color:var(--ink)}
 .ed-row2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .ed-actions{display:flex;gap:10px;margin:10px 0}
@@ -312,19 +313,21 @@ input.kf,textarea.kf{background:transparent!important;color:var(--ink)!important
         <label>标签（逗号分隔） <input id="f-tags"></label>
         <label>正文 · 支持 ## 标题 / - 列表 / | 表格 / &gt; 引用 <textarea id="f-body"></textarea></label>
         <label>备注 <input id="f-note"></label>
-        <div class="ed-actions">
-          <button id="ed-save">保存到草稿</button>
-          <button id="ed-dup">复制一份</button>
-          <button id="ed-del">删除</button>
-          <button id="ed-discard">丢弃草稿</button>
+        <div class="ed-foot">
+          <div class="ed-msg" id="ed-msg"></div>
+          <div class="ed-actions">
+            <button id="ed-save">保存到草稿</button>
+            <button id="ed-dup">复制一份</button>
+            <button id="ed-del">删除</button>
+            <button id="ed-discard">丢弃草稿</button>
+          </div>
+          <div class="ed-io">
+            <label class="filebtn">导入 JSON<input id="ed-file" type="file" accept=".json,application/json" hidden></label>
+            <button id="ed-export">导出 JSON</button>
+            <input id="ed-key" type="password" placeholder="封装密钥">
+            <button id="ed-seal">重新封装本密级</button>
+          </div>
         </div>
-        <div class="ed-io">
-          <label class="filebtn">导入 JSON<input id="ed-file" type="file" accept=".json,application/json" hidden></label>
-          <button id="ed-export">导出 JSON</button>
-          <input id="ed-key" type="password" placeholder="封装密钥">
-          <button id="ed-seal">重新封装本密级</button>
-        </div>
-        <div class="ed-msg" id="ed-msg"></div>
       </div>
     </div>
   </div>
@@ -1271,12 +1274,18 @@ function sendChat(){
 var ED={open:false,list:[],cur:null,filter:'',delArm:0};
 
 function edDraft(){try{return JSON.parse(localStorage.getItem('nk3-draft')||'null')}catch(e){return null}}
-function edSaveDraft(){try{localStorage.setItem('nk3-draft',JSON.stringify(ED.list))}catch(e){}edStatus()}
+function edSaveDraft(){
+  try{localStorage.setItem('nk3-draft',JSON.stringify(ED.list))}catch(e){}
+  var d=new Date(),p=function(n){return (n<10?'0':'')+n};
+  ED.savedAt=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  edStatus();
+}
 function edDropDraft(){try{localStorage.removeItem('nk3-draft')}catch(e){}ED.list=JSON.parse(JSON.stringify(S.entries));ED.cur=ED.list[0]?ED.list[0].id:null;edRender();edMsg('草稿已丢弃，回到线上版本')}
 function edMsg(t,bad){var m=el('ed-msg');if(!m)return;m.textContent=t;m.className='ed-msg'+(bad?' bad':'')}
 function edStatus(){
   var bad=ED.list.filter(function(e){return entryErrors(e).length}).length;
-  var st=el('ed-status');if(st)st.textContent=ED.list.length+' 条'+(bad?' · '+bad+' 条待修':'')+(edDraft()?' · 草稿':' · 线上');
+  var st=el('ed-status');
+  if(st)st.textContent=ED.list.length+' 条'+(bad?' · '+bad+' 条待修':'')+(edDraft()?' · 草稿':' · 线上')+(ED.savedAt?' · 已存 '+ED.savedAt:'');
 }
 function edRender(){
   var box=el('ed-items');if(!box)return;box.innerHTML='';
@@ -1505,6 +1514,12 @@ function setupEditor(){
       var e=edCurrent();if(!e)return;
       edCollect();ED.cur=el('f-id').value.trim()||ED.cur;
       edStatus();edRender();
+      if(ED.t)clearTimeout(ED.t);
+      ED.t=setTimeout(function(){
+        edSaveDraft();
+        var m=el('ed-msg');
+        if(m){m.className='ed-msg';m.textContent='已自动保存 '+ED.savedAt+'（本机草稿，尚未发布）'}
+      },800);
     };
     n.addEventListener('input',h);n.addEventListener('change',h);
   });
